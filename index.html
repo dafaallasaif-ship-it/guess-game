@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Number Guessing Game</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(160deg, #1b1b3a, #3b1f5f, #1b3a4a);
+            color: #fff;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 400px;
+            background: rgba(10, 10, 25, 0.9);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .info {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .timer {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #00bcd4;
+            font-weight: bold;
+        }
+
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 8px;
+            background: #1f1f2e;
+            color: #fff;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background: #2ecc71;
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .input-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        input[type="number"] {
+            width: 80%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #111;
+            background: #111;
+            color: #fff;
+            text-align: center;
+            font-size: 18px;
+            outline: none;
+            transition: border 0.2s, color 0.2s;
+        }
+
+        input[type="number"].error-border {
+            border-color: #ff0000;
+        }
+
+        .shake {
+            animation: shake 0.3s;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            50% { transform: translateX(3px); }
+            75% { transform: translateX(-3px); }
+            100% { transform: translateX(0); }
+        }
+
+        .result {
+            text-align: center;
+            min-height: 40px;
+            margin-bottom: 15px;
+            white-space: pre-line;
+        }
+
+        .restart-wrapper {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <h1>🎯 Number Guessing Game</h1>
+    <div class="info" id="levelText">Choose difficulty to start</div>
+    <div class="timer" id="timerText">⏱ Time: 0 sec</div>
+
+    <div class="buttons">
+        <button onclick="setDifficulty('Easy')">Easy</button>
+        <button onclick="setDifficulty('Medium')">Medium</button>
+        <button onclick="setDifficulty('Hard')">Hard</button>
+    </div>
+
+    <div class="input-wrapper">
+        <input type="number" id="guessInput" placeholder="Enter your guess">
+    </div>
+
+    <div class="buttons" style="justify-content:center;">
+        <button onclick="checkGuess()">Guess</button>
+    </div>
+
+    <div class="result" id="resultText"></div>
+
+    <div class="restart-wrapper">
+        <button onclick="resetGame()">Restart Game</button>
+    </div>
+</div>
+
+<script>
+    let secretNumber = null;
+    let attempts = 0;
+    let startTime = 0;
+    let running = false;
+    let timerInterval = null;
+
+    const levelText = document.getElementById('levelText');
+    const timerText = document.getElementById('timerText');
+    const resultText = document.getElementById('resultText');
+    const guessInput = document.getElementById('guessInput');
+
+    function setDifficulty(level) {
+        attempts = 0;
+        startTime = Date.now();
+        running = true;
+
+        if (level === 'Easy') {
+            secretNumber = Math.floor(Math.random() * 10) + 1;
+            levelText.textContent = 'Level: Easy (1–10)';
+        } else if (level === 'Medium') {
+            secretNumber = Math.floor(Math.random() * 50) + 1;
+            levelText.textContent = 'Level: Medium (1–50)';
+        } else {
+            secretNumber = Math.floor(Math.random() * 100) + 1;
+            levelText.textContent = 'Level: Hard (1–100)';
+        }
+
+        resultText.textContent = '';
+        guessInput.value = '';
+        guessInput.classList.remove('error-border', 'shake');
+
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    function updateTimer() {
+        if (!running) return;
+        const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+        timerText.textContent = `⏱ Time: ${elapsedSec} sec`;
+    }
+
+    function checkGuess() {
+        if (!secretNumber) {
+            resultText.textContent = '⚠ Choose a difficulty first!';
+            return;
+        }
+
+        const value = guessInput.value.trim();
+
+        if (value === '' || isNaN(value)) {
+            showErrorEffect('❌ Enter a valid number!');
+            return;
+        }
+
+        const guess = parseInt(value, 10);
+        attempts++;
+
+        if (guess < secretNumber) {
+            showErrorEffect('⬇ Too low!');
+        } else if (guess > secretNumber) {
+            showErrorEffect('⬆ Too high!');
+        } else {
+            running = false;
+            if (timerInterval) clearInterval(timerInterval);
+            const elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+            resultText.textContent =
+                `🎉 Correct!\nNumber: ${secretNumber}\nAttempts: ${attempts}\nTime: ${elapsedSec} sec`;
+            guessInput.value = '';
+            guessInput.classList.remove('error-border', 'shake');
+        }
+    }
+
+    function showErrorEffect(message) {
+        resultText.textContent = message;
+
+        guessInput.classList.add('error-border', 'shake');
+
+        setTimeout(() => {
+            guessInput.classList.remove('shake');
+        }, 300);
+
+        setTimeout(() => {
+            fadeOutInput();
+        }, 3000);
+    }
+
+    function fadeOutInput() {
+        const text = guessInput.value;
+        let i = text.length;
+
+        function step() {
+            if (i >= 0) {
+                guessInput.value = text.slice(0, i);
+                i--;
+                setTimeout(step, 40);
+            } else {
+                guessInput.value = '';
+                guessInput.classList.remove('error-border');
+            }
+        }
+
+        step();
+    }
+
+    function resetGame() {
+        running = false;
+        secretNumber = null;
+        attempts = 0;
+        startTime = 0;
+        if (timerInterval) clearInterval(timerInterval);
+        timerText.textContent = '⏱ Time: 0 sec';
+        levelText.textContent = 'Choose difficulty to start';
+        resultText.textContent = '';
+        guessInput.value = '';
+        guessInput.classList.remove('error-border', 'shake');
+    }
+
+    guessInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            checkGuess();
+        }
+    });
+</script>
+</body>
+</html>
